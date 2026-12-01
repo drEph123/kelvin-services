@@ -1,0 +1,18 @@
+{
+  // Cloudflare configuration for Kelvin's websites
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "kelvin-services",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // The database is created automatically on the first deploy
+  "d1_databases": [{ "binding": "DB", "database_name": "kelvin-db" }],
+  "ai": { "binding": "AI" },
+  // Keep the settings (M-Pesa keys, price) you add in the Cloudflare dashboard
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

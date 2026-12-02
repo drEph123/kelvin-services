@@ -1,152 +1,91 @@
-# Kelvin's services website: setup guide (GitHub + Cloudflare)
-
-This is your **services website** with the smart tools, M-Pesa payments and AI. It runs on its own, separate from your portfolio.
+# Kel Vin services website: setup guide (GitHub + Cloudflare)
 
 ## What's in this folder
 
-| File or folder | What it is |
+| File / folder | What it is |
 |---|---|
-| `public/index.html` | Your services website with all the smart tools |
-| `src/` | The backend: M-Pesa payments, free-use limits, unlock codes, AI |
-| `functions/` | The same backend in the form Cloudflare **Pages** expects |
-| `wrangler.jsonc` | Tells Cloudflare how to run everything (this was missing before) |
-| `package.json` | Tells Cloudflare which tool version to use |
+| `public/index.html` | The whole website (one file) |
+| `src/worker.js`, `src/api.js` | The small backend for M-Pesa payments, saved credits and AI writing |
+| `functions/api/[[path]].js` | Only used if you deploy with Cloudflare **Pages** instead of a Worker |
+| `wrangler.jsonc` | Cloudflare settings. **Must be at the top of your GitHub repository.** |
+| `package.json`, `package-lock.json` | Tell Cloudflare which tool version to use |
 
-**Never upload `Kelvin_unlock_codes_PRIVATE.txt` to GitHub.**
-
----
-
-## Why it wasn't running before
-
-The most common reasons are:
-
-1. **Cloudflare created a "Worker" but the project had no `wrangler.jsonc` file.** The build fails with "Missing entry-point". This version includes the file, so this is fixed.
-2. **The files sit inside a folder on GitHub** (for example `kelvin-services/index.html`) instead of at the top. Cloudflare then can't find them.
-3. **The `.zip` file itself was uploaded** to GitHub instead of the files inside it.
+Never upload `Kelvin_unlock_codes_PRIVATE.txt` or any M-Pesa keys to GitHub.
 
 ---
 
-## Step 1: Put the files on GitHub
+## Phase 1: Get the website live (no database needed)
 
-1. Unzip `kelvin-services.zip` on your computer. Open the `kelvin-services` folder.
-2. On github.com, create a repository named `kelvin-services` (or open the one you already made). If you uploaded the old combined project there before, delete those files: open each file, click the **⋯** menu, then **Delete file**, then **Commit changes**. (Or delete the repository and create a new one.)
-3. Click **Add file**, then **Upload files**.
-4. Select **everything inside** the `kelvin-services` folder (`public`, `src`, `functions`, `wrangler.jsonc`, `package.json`, `README-SETUP.md`, `.gitignore`) and drag it into the upload box.
-   - Drag the **contents**, not the `kelvin-services` folder itself.
-   - If `.gitignore` doesn't show up on your computer, that's fine. It isn't required.
-5. Click **Commit changes**.
+The site works fully without a database: all tools run in free/local mode, and the unlock codes work.
 
-**Check:** the main page of your repository on GitHub must show `public`, `src`, `functions`, `wrangler.jsonc` and `package.json` at the **top level**.
+### Step 1: Put the files on GitHub (use a computer, not a phone)
+1. Create a new repository named `kelvin-services`.
+2. Click **uploading an existing file**.
+3. Drag in **everything inside** this folder (not the folder itself).
+4. Click **Commit changes**.
+5. Check: the repository's main page must show `public`, `src`, `functions` and `wrangler.jsonc` straight away.
 
----
-
-## Step 2: Connect Cloudflare (recommended: as a Worker)
-
-1. Sign in at dash.cloudflare.com and go to **Workers & Pages**.
-2. **If you already made a project** that isn't working, open it, go to **Settings**, and delete it at the bottom of the page. You'll start fresh.
-3. Click **Create application**, then **Get started** next to **Import a repository**.
-4. Pick your GitHub repository.
-5. On the setup screen:
-   - **Project name:** `kelvin-services`
-   - **Build command:** leave empty
-   - **Deploy command:** `npx wrangler deploy` (the default)
-   - **Root directory:** `/` (leave it as it is)
+### Step 2: Connect Cloudflare as a Worker
+1. dash.cloudflare.com, then **Workers & Pages**, then **Create application**.
+2. Choose **Import a repository** and pick `kelvin-services`.
+3. **Project name:** `kelvin-services` (exactly the same as `"name"` in `wrangler.jsonc`)
+4. **Build command:** leave empty
+5. **Deploy command:** `npx wrangler deploy`
 6. Click **Deploy**.
 
-Cloudflare will:
-- create your database (`kelvin-db`) automatically,
-- connect the AI automatically,
-- give you a link like `https://kelvin-services.YOURNAME.workers.dev`.
-
-Your services website is at that link.
-
-Every time you upload changes to GitHub, the site updates by itself.
+Your site will be at `https://kelvin-services.<your-subdomain>.workers.dev`.
 
 ---
 
-## Step 3: Add your M-Pesa settings
+## Phase 2 (optional): Turn on M-Pesa payments and saved credits
 
-In your project, go to **Settings**, then **Variables and Secrets**, then **Add**. Choose type **Secret** for the lines marked *secret*, and **Text** for the others.
+Only do this after Phase 1 works.
+
+1. In Cloudflare, go to **Storage & Databases**, then **D1 SQL Database**, then **Create**. Name it `kelvin-db`.
+2. Copy its **Database ID**.
+3. On GitHub, open `wrangler.jsonc` and click the pencil to edit it. Find this line:
+   ```
+   // "d1_databases": [{ "binding": "DB", "database_name": "kelvin-db", "database_id": "PASTE-YOUR-DATABASE-ID-HERE" }],
+   ```
+   - Delete the `//` at the start.
+   - Replace `PASTE-YOUR-DATABASE-ID-HERE` with your Database ID.
+   - Commit. Cloudflare redeploys by itself.
+4. In Cloudflare, open your Worker, then **Settings**, then **Variables and Secrets**. Add these (type **Secret** for the keys):
 
 | Name | Value |
 |---|---|
-| `MPESA_ENV` | `sandbox` for testing, then `production` when live |
-| `MPESA_KEY` *(secret)* | Consumer Key from your Daraja app |
-| `MPESA_SECRET` *(secret)* | Consumer Secret from your Daraja app |
-| `MPESA_PASSKEY` *(secret)* | Lipa Na M-Pesa Online passkey |
-| `MPESA_SHORTCODE` | **Paybill:** your Paybill number. **Till:** your Store / Head Office number |
+| `MPESA_ENV` | `sandbox` to test, `production` when live |
+| `MPESA_KEY` | Daraja consumer key (Secret) |
+| `MPESA_SECRET` | Daraja consumer secret (Secret) |
+| `MPESA_PASSKEY` | Daraja passkey (Secret) |
+| `MPESA_SHORTCODE` | Your Paybill or Till number |
 | `MPESA_TYPE` | `paybill` or `till` |
-| `MPESA_PARTYB` | **Till only:** your Till number |
-| `CALLBACK_TOKEN` *(secret)* | Any long random password, e.g. `kv-8Hq2-p9Zt-44mW` |
-| `PRICE_KES` | Price per unlock, e.g. `130` |
-| `ACCOUNT_REF` | Name on the M-Pesa prompt, e.g. `KelVin` (max 12 characters) |
+| `MPESA_PARTYB` | Only for Till: the store number from Safaricom |
+| `CALLBACK_TOKEN` | Any long random text (Secret) |
+| `PRICE_KES` | Price of one unlock, e.g. `130` |
 
-Click **Deploy** (or **Save and deploy**) after adding them.
+5. Check it: open `https://<your-site>/api/health`. You should see `"ok":true`.
 
 ---
 
-## Step 4: Check it's working
+## Linking to your portfolio
+In `public/index.html`, search for `KV_PORTFOLIO_URL` and replace the link with your portfolio's address.
 
-1. Open your site link. Your services website should appear.
-2. Open your link followed by `/api/health`. You should see something like:
+---
 
-```
-{"ok":true,"price":130,"mpesa":true,"ai":true,"env":"sandbox"}
-```
+## Troubleshooting (look at the red lines in the build log)
+To find the log: open your Worker, go to **Deployments**, then **View build history**, then open the failed build.
 
-| You see | Meaning |
+| Error in the build log | Fix |
 |---|---|
-| `"ok":true` | The database works |
-| `"mpesa":true` | Your M-Pesa settings are loaded |
-| `"ai":true` | The AI writer and chat assistant are on |
+| **"The name in your Wrangler configuration file … must match the name of your Worker"** | Edit `"name"` in `wrangler.jsonc` to match your project name exactly, or re-create the project named `kelvin-services`. |
+| **"Missing entry-point"** | `wrangler.jsonc` is not at the top of the repository (files are inside an extra folder). Re-upload what's *inside* the folder. |
+| **"The directory specified by the assets.directory field … does not exist"** | The `public` folder didn't upload (common from a phone). Upload from a computer. |
+| **"Missing script: build"** or **"npm ERR"** | Clear the **Build command** box in **Settings**, then **Build**, then retry. |
+| **Authentication error** while creating a database | You uncommented the database line without a real Database ID. Do Phase 2 step 1–3 exactly. |
+| Site shows **404** | For Pages projects, set **Build output directory** to `public`. |
+| `/api/health` says **"Database (DB) is not connected"** | Normal until you do Phase 2. The site still works in free/local mode. |
 
----
-
-## Step 5: Test M-Pesa (sandbox), then go live
-
-1. On developer.safaricom.co.ke, create an app and copy its sandbox keys.
-2. Use the sandbox test values: `MPESA_SHORTCODE` = `174379`, `MPESA_TYPE` = `paybill`, and the passkey from the **M-Pesa Express Simulate** page.
-3. On your site, use up a free tool (for example, make 2 posters), then pay with your number. No real money moves in sandbox.
-4. To go live, click **Go Live** on the Daraja portal for your Paybill or Till. Then put the production keys in Cloudflare and set `MPESA_ENV` to `production`.
-5. Tip: set `PRICE_KES` to `1` for your first real test, then change it back.
-
----
-
-## Step 6: Link back to your portfolio
-
-1. On GitHub, open `public/index.html` and click the **pencil** (Edit) button.
-2. Near the top, find this line:
-   ```
-   window.KV_PORTFOLIO_URL = "https://kelvin-portfolio.pages.dev";
-   ```
-3. Replace the link with **your portfolio link**, then click **Commit changes**.
-
-The "About me" button and the footer link now open your portfolio.
-
----
-
-## Alternative: if you prefer Cloudflare Pages
-
-This project also works with Pages:
-- **Build command:** empty
-- **Build output directory:** `public`
-
-Then add bindings in **Settings**, then **Bindings**:
-- **D1 database:** variable name `DB`. Create a database called `kelvin-db` first, under **Storage & Databases**, then **D1**.
-- **Workers AI:** variable name `AI`.
-
-Add the same M-Pesa settings as in Step 3, then retry the deployment.
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| Build log says **"Missing entry-point"** | `wrangler.jsonc` is not at the top level of GitHub. Redo Step 1. |
-| The site shows **404 / page not found** | The `public` folder is missing or inside another folder. Check the top level of your repository. |
-| `/api/health` shows **"Database (DB) is not connected"** | For a Worker: deploy again (the database is created on deploy). For Pages: add the D1 binding named `DB`. |
-| `"ai":false` | For a Worker: deploy again. For Pages: add the Workers AI binding named `AI`. |
-| **M-Pesa prompt doesn't arrive** | Check `MPESA_ENV`, your keys, shortcode and passkey match the same environment (sandbox or production). |
-
-If something still doesn't work, send a screenshot of the **build log** (in your project, under **Deployments**, open the latest one, then **View build log**). The error message there shows exactly what to fix.
+## No-build backup option
+If a build still fails, use the file **kelvin-services-upload.zip** instead (website only, no backend):
+**Workers & Pages**, then **Create application**, then **Pages**, then **Drag and drop your files**. Name it `kelvin-services` and drop the zip in. It needs no build, so it can't fail to build.

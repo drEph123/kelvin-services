@@ -1,6 +1,6 @@
 {
-  // Cloudflare configuration for Kelvin's websites
-  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Cloudflare configuration for the Kel Vin services website.
+  // The Worker name below must match the project name in the Cloudflare dashboard.
   "name": "kelvin-services",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
@@ -9,9 +9,15 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  // The database is created automatically on the first deploy
-  "d1_databases": [{ "binding": "DB", "database_name": "kelvin-db" }],
   "ai": { "binding": "AI" },
+
+  // OPTIONAL (only needed for M-Pesa payments and saved credits).
+  // The site works without it: the tools run in free/local mode.
+  // To turn it on: create a D1 database named kelvin-db in the Cloudflare dashboard
+  // (Storage & Databases > D1 > Create), copy its Database ID, paste it below,
+  // and delete the two slashes // at the start of the next line.
+  // "d1_databases": [{ "binding": "DB", "database_name": "kelvin-db", "database_id": "PASTE-YOUR-DATABASE-ID-HERE" }],
+
   // Keep the settings (M-Pesa keys, price) you add in the Cloudflare dashboard
   "keep_vars": true,
   "observability": { "enabled": true }

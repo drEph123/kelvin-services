@@ -1,6 +1,10 @@
 {
   "name": "kelvin-services",
   "private": true,
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "scripts": {
+    "build": "echo \"No build step needed\"",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
   "devDependencies": { "wrangler": "^4.45.0" }
 }
